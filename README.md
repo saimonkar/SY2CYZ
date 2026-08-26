@@ -8,7 +8,7 @@ SY2CYZ
 This file is a Python script that converts xlog files to adif files. 
 Download it, make it executable and use it. It will ask you for your callsign and the folder to convert. 
 If you DO NOT provide a callsign, the script will use mine (Not so good) .
-After giving them just press enter. The files are saved in the same directory as the original file.
+After giving YOUR CALLSIGN just press enter. The files are saved in the same directory as the original file.
 good conversions.
 
 It has been created and tested on Linux Κubuntu 24.04 LTS Needs python3.
