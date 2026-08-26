@@ -4,6 +4,7 @@
 Αφού τα δωσετε απλά πατήστε Enter. Τα αρχεία αποθηκεύονται στο ίδιο directory με το αρχικό αρχείο.
 
 Βελτίωση script. Το xlog_xlsxRST2adi.py αναγνωρίζει και αρχεία xlsx και προσθέτει τα πεδία RST_SEND  και RST_RCVD. Αν δεν υπάρχουν στο αρχείο, τα δημιουργεί και θέτει τις τιμές 59.
+Απαιτει Python 3 and openpyxl 
 Καλές μετατροπές.
 SY2CYZ
 
@@ -13,5 +14,5 @@ If you DO NOT provide a callsign, the script will use mine (Not so good) .
 After giving YOUR CALLSIGN just press enter. The files are saved in the same directory as the original file.
 good conversions.
 
-It has been created and tested on Linux Κubuntu 24.04 LTS Needs python3.
+It has been created and tested on Linux Κubuntu 24.04 LTS Needs python3 and openpyxl .
 SY2CYZ
