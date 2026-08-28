@@ -4,6 +4,9 @@
 
 Βελτίωση script. Το xlog_xlsxRST2adi.py επιπλέον αναγνωρίζει και αρχεία xlsx και προσθέτει τα πεδία RST_SEND και RST_RCVD. Αν δεν υπάρχουν στο αρχείο, τα δημιουργεί και θέτει τις τιμές 59.
 Τρέχει σε Linux και απαιτεί Python 3 and openpyxl
+
+NEO! Προστέθηκε το αρχείο xlog_xlsxRST2adi.exe που ειναι το ίδιο σκριπτ αλλά εκτελέσιμο πρόγραμμα για Windows.  Οι χρήστες Windows κατεβάστε αυτό το αρχείο.
+
 Καλές μετατροπές.
 SY2CYZ
 
@@ -13,5 +16,8 @@ Download it, make it executable and use it. It will ask you for your calling tok
 
 Script improvement. xlog_xlsxRST2adi.py also recognizes xlsx files and adds the RST_SEND and RST_RCVD fields. If they do not exist in the file, it creates them and sets the values ​​to 59.
 Runs on Linux and requires Python 3 and openpyxl
+
+NEW! The file xlog_xlsxRST2adi.exe has been added which is the same script but an executable program for Windows. Windows users download this file.
+
 Good conversions.
 SY2CYZ
