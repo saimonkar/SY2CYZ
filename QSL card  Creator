@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QSL Card Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #e9ecef; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; gap: 20px; }
+  .controls-panel { background: #fff; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; font-size: 13px; }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  .control-group label { font-weight: bold; color: #333; }
+  .control-group input, .control-group select { padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 12px; }
+  .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-print { background: #0d6efd; color: #fff; border: none; padding: 10px 14px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+  .btn-email { background: #198754; color: #fff; border: none; padding: 10px 14px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+  .btn-clear { background: #dc3545; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .qsl-card { position: relative; width: 5.5in; height: 3.5in; padding: 0.2in; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; flex-direction: column; justify-content: space-between; color: #000; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card-bg-layer { position: absolute; inset: 0; z-index: 0; background-position: center; background-repeat: no-repeat; background-size: cover; opacity: 0.35; pointer-events: none; }
+  .header, .info-row, .qso-section, .footer-field, .credits { position: relative; z-index: 1; }
+  .qsl-input { border: none; background: transparent; font-family: inherit; color: #000; outline: none; width: 100%; }
+  @media screen { .qsl-input { border-bottom: 1px dashed rgba(0,0,0,0.25); } .qsl-input:focus { background: rgba(13,110,253,0.08); border-bottom: 1px solid #0d6efd; } }
+  .header-input { text-align: center; font-family: Georgia, serif; font-size: 24pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; width: 100%; }
+  .info-row { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; font-size: 8pt; line-height: 1.35; gap: 6px; }
+  .col-personal { width: 32%; display: flex; flex-direction: column; gap: 2px; }
+  .input-name { font-size: 10pt; font-weight: bold; }
+  .input-personal { font-size: 8pt; }
+  .input-country { font-size: 8pt; text-transform: uppercase; }
+  .col-zones { width: 33%; }
+  .zones-table { border-collapse: collapse; width: 100%; }
+  .zones-table td { padding: 1px 0; vertical-align: middle; }
+  .zones-table td:first-child { padding-right: 6px; white-space: nowrap; }
+  .input-zone { font-size: 8pt; }
+  .col-with-call { width: 35%; }
+  .with-call-box { border: 0.6pt solid #000; width: 100%; height: 28px; padding: 3px 5px; font-size: 7pt; display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.5); }
+  .with-call-input { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
+  .qso-section { width: 100%; font-size: 8pt; }
+  .qso-label { margin-bottom: 4px; }
+  .qso-table { width: 100%; border-collapse: collapse; text-align: center; background: rgba(255,255,255,0.65); }
+  .qso-table th, .qso-table td { border: 0.6pt solid #000; }
+  .qso-table th { font-weight: bold; padding: 3px 4px; border-bottom: 1.8pt double #000; }
+  .qso-table th.col-equal { width: 16%; }
+  .qso-table td { height: 24px; padding: 1px 2px; }
+  .table-input { text-align: center; font-size: 8pt; height: 100%; }
+  .footer-field { font-size: 8pt; width: 100%; display: flex; align-items: center; gap: 5px; }
+  .field-inline { display: flex; align-items: center; gap: 4px; }
+  .input-qth { width: 2.2in; font-size: 8pt; text-transform: uppercase; }
+  .input-rig { width: 1.4in; font-size: 8pt; }
+  .input-power { width: 0.55in; font-size: 8pt; }
+  .input-comments { flex: 1; font-size: 8pt; }
+  .input-antenna { width: 2.5in; font-size: 8pt; }
+  .credits { text-align: right; font-size: 6pt; font-family: Georgia, serif; }
+  .credits code { font-family: "Courier New", monospace; font-size: 6pt; }
+  .helper-note { font-size: 12px; color: #555; max-width: 720px; text-align: center; }
+  @media print { body { background: none; padding: 0; margin: 0; } .controls-panel, .helper-note { display: none !important; } .qsl-card { box-shadow: none; } .qsl-input { border-bottom: none !important; } }
+</style>
+</head>
+<body>
+  <div class="controls-panel">
+    <div class="control-group">
+      <label for="bgUpload">1. Εικόνα Φόντου:</label>
+      <div style="display:flex; gap:5px; align-items:center;">
+        <input type="file" id="bgUpload" accept="image/*">
+        <button type="button" class="btn-clear" id="clearBg" title="Αφαίρεση εικόνας">✕</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <label for="bgSizeMode">2. Διαστάσεις Φόντου:</label>
+      <div style="display:flex; gap:5px;">
+        <select id="bgSizeMode">
+          <option value="cover">Cover (Πλήρης κάλυψη)</option>
+          <option value="contain">Contain (Ολόκληρη εικόνα)</option>
+          <option value="100% 100%">Stretch (5.5x3.5in)</option>
+          <option value="custom">Προσαρμοσμένο (%)</option>
+        </select>
+        <input type="number" id="bgCustomPercent" value="100" min="10" max="300" style="width:65px; display:none;">
+      </div>
+    </div>
+    <div class="control-group">
+      <label for="bgOpacity">3. Διαφάνεια (<span id="opacityVal">35%</span>):</label>
+      <input type="range" id="bgOpacity" min="0.05" max="1" step="0.05" value="0.35">
+    </div>
+    <div class="action-buttons">
+      <button type="button" class="btn-print" onclick="window.print()">🖨️ Εκτύπωση</button>
+      <button type="button" class="btn-email" id="btnDownloadPng" style="background:#6f42c1;">💾 Λήψη PNG</button>
+      <button type="button" class="btn-email" id="btnSendEmail">✉️ Αποστολή E-mail</button>
+    </div>
+  </div>
+
+  <div class="qsl-card" id="qslCard">
+    <div class="card-bg-layer" id="cardBgLayer"></div>
+    <div class="header">
+      <input type="text" id="stationCall" class="qsl-input header-input save-station" value="SY2CYZ" placeholder="CALLSIGN">
+    </div>
+    <div class="info-row">
+      <div class="col-personal">
+        <input type="text" id="stationName" class="qsl-input input-name save-station" value="Saimon" placeholder="Name">
+        <input type="email" id="stationEmail" class="qsl-input input-personal save-station" value="saimonkar@gmail.com" placeholder="Email">
+        <input type="text" id="stationCountry" class="qsl-input input-country save-station" value="GREECE" placeholder="Country">
+      </div>
+      <div class="col-zones">
+        <table class="zones-table">
+          <tr><td>CQ Zone:</td><td><input type="text" id="stationCq" class="qsl-input input-zone save-station" value="20"></td></tr>
+          <tr><td>ITU Zone:</td><td><input type="text" id="stationItu" class="qsl-input input-zone save-station" value="28"></td></tr>
+          <tr><td>County:</td><td><input type="text" id="stationCounty" class="qsl-input input-zone save-station" value="MAKEDONIA GR"></td></tr>
+        </table>
+      </div>
+      <div class="col-with-call">
+        <div class="with-call-box">
+          <span style="white-space:nowrap;">WITH CALL:</span>
+          <input type="text" id="withCall" class="qsl-input with-call-input" placeholder="π.χ. SV1ABC">
+        </div>
+      </div>
+    </div>
+    <div class="qso-section">
+      <div class="qso-label">Confirming the following:</div>
+      <table class="qso-table">
+        <thead>
+          <tr>
+            <th class="col-equal">Date</th><th class="col-equal">UTC</th><th class="col-equal">MHz</th><th class="col-equal">Mode</th><th>MY RST</th><th>UR RST</th><th>QSL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><input type="text" id="qsoDate" class="qsl-input table-input" placeholder="DD/MM/YY"></td>
+            <td><input type="text" id="qsoUtc" class="qsl-input table-input" placeholder="18:30"></td>
+            <td><input type="text" id="qsoMhz" class="qsl-input table-input" placeholder="14.200"></td>
+            <td><input type="text" id="qsoMode" class="qsl-input table-input" placeholder="SSB"></td>
+            <td><input type="text" id="qsoMyRst" class="qsl-input table-input" placeholder="59"></td>
+            <td><input type="text" id="qsoUrRst" class="qsl-input table-input" placeholder="59"></td>
+            <td><input type="text" id="qsoStatus" class="qsl-input table-input" value="PSE  TNX"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="footer-field"><strong>QTH:</strong><input type="text" id="stationQth" class="qsl-input input-qth save-station" value="LITOHORO"></div>
+    <div class="footer-field">
+      <div class="field-inline"><strong>Rig:</strong><input type="text" id="stationRig" class="qsl-input input-rig save-station"></div>
+      <div class="field-inline"><strong>Power:</strong><input type="text" id="stationPower" class="qsl-input input-power save-station"></div>
+      <div class="field-inline" style="flex:1;"><strong>Comments:</strong><input type="text" class="qsl-input input-comments"></div>
+    </div>
+    <div class="footer-field"><strong>Antenna:</strong><input type="text" id="stationAntenna" class="qsl-input input-antenna save-station"></div>
+    <div class="credits">Generated By <code>Saimon SY2CYZ</code> using AI.</div>
+  </div>
+
+  <p class="helper-note">💡 Πάτησε <strong>«💾 Λήψη PNG»</strong> για να κατέβει η κάρτα ως εικόνα και έπειτα <strong>«✉️ Αποστολή E-mail»</strong> για να ανοίξει το μήνυμα και να την επισυνάψεις.</p>
+  <script>
+  const bgUpload = document.getElementById('bgUpload');
+  const clearBg = document.getElementById('clearBg');
+  const cardBgLayer = document.getElementById('cardBgLayer');
+  const bgSizeMode = document.getElementById('bgSizeMode');
+  const bgCustomPercent = document.getElementById('bgCustomPercent');
+  const bgOpacity = document.getElementById('bgOpacity');
+  const opacityVal = document.getElementById('opacityVal');
+  let loadedBgImage = null;
+
+  bgUpload.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      cardBgLayer.style.backgroundImage = `url('${event.target.result}')`;
+      const img = new Image();
+      img.onload = function() { loadedBgImage = img; };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  clearBg.addEventListener('click', function() { cardBgLayer.style.backgroundImage = 'none'; bgUpload.value = ''; loadedBgImage = null; });
+
+  function updateBgSize() {
+    if (bgSizeMode.value === 'custom') {
+      bgCustomPercent.style.display = 'inline-block';
+      cardBgLayer.style.backgroundSize = `${bgCustomPercent.value}% auto`;
+    } else {
+      bgCustomPercent.style.display = 'none';
+      cardBgLayer.style.backgroundSize = bgSizeMode.value;
+    }
+  }
+
+  bgSizeMode.addEventListener('change', updateBgSize);
+  bgCustomPercent.addEventListener('input', updateBgSize);
+  bgOpacity.addEventListener('input', function() { cardBgLayer.style.opacity = this.value; opacityVal.textContent = Math.round(this.value * 100) + '%'; });
+
+  document.querySelectorAll('.save-station').forEach(input => {
+    const saved = localStorage.getItem('qsl_' + input.id);
+    if (saved !== null) input.value = saved;
+    input.addEventListener('input', () => localStorage.setItem('qsl_' + input.id, input.value));
+  });
+
+  function getEmailContent() {
+    const myCall = document.getElementById('stationCall').value.trim().toUpperCase() || 'MYCALL';
+    const withCall = document.getElementById('withCall').value.trim().toUpperCase() || 'STATION';
+    const subject = `QSL Card from ${myCall} to ${withCall}`;
+    const body = `Hello ${withCall},\n\nPlease find attached my QSL card confirming our QSO:\nDate: ${document.getElementById('qsoDate').value} | UTC: ${document.getElementById('qsoUtc').value} | Band/Freq: ${document.getElementById('qsoMhz').value} MHz | Mode: ${document.getElementById('qsoMode').value}\n\n73 de ${myCall}!`;
+    return { myCall, withCall, subject, body };
+  }
+
+  document.getElementById('btnDownloadPng').addEventListener('click', function() {
+    const { myCall, withCall } = getEmailContent();
+    const canvas = document.createElement('canvas');
+    const W = 1650, H = 1050, pad = 60;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+
+    if (loadedBgImage) {
+      ctx.save(); ctx.globalAlpha = parseFloat(bgOpacity.value);
+      const mode = bgSizeMode.value;
+      let dw = W, dh = H, dx = 0, dy = 0;
+      if (mode === 'cover') { const s = Math.max(W / loadedBgImage.width, H / loadedBgImage.height); dw = loadedBgImage.width * s; dh = loadedBgImage.height * s; dx = (W - dw) / 2; dy = (H - dh) / 2; }
+      else if (mode === 'contain') { const s = Math.min(W / loadedBgImage.width, H / loadedBgImage.height); dw = loadedBgImage.width * s; dh = loadedBgImage.height * s; dx = (W - dw) / 2; dy = (H - dh) / 2; }
+      else if (mode === 'custom') { const p = (parseFloat(bgCustomPercent.value) || 100) / 100; dw = W * p; dh = (loadedBgImage.height / loadedBgImage.width) * dw; dx = (W - dw) / 2; dy = (H - dh) / 2; }
+      ctx.drawImage(loadedBgImage, dx, dy, dw, dh); ctx.restore();
+    }
+
+    ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.font = 'bold 100px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillText(myCall, W / 2, pad + 85);
+
+    ctx.textAlign = 'left'; const topY = 230;
+    ctx.font = 'bold 42px Arial, sans-serif'; ctx.fillText(document.getElementById('stationName').value, pad, topY);
+    ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.getElementById('stationEmail').value, pad, topY + 46);
+    ctx.fillText(document.getElementById('stationCountry').value.toUpperCase(), pad, topY + 90);
+
+    const zX = 560;
+    ctx.fillText('CQ Zone:', zX, topY); ctx.fillText(document.getElementById('stationCq').value, zX + 180, topY);
+    ctx.fillText('ITU Zone:', zX, topY + 46); ctx.fillText(document.getElementById('stationItu').value, zX + 180, topY + 46);
+    ctx.fillText('County:', zX, topY + 90); ctx.fillText(document.getElementById('stationCounty').value.toUpperCase(), zX + 180, topY + 90);
+
+    const bX = 1060, bY = 195, bW = W - pad - bX, bH = 85;
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(bX, bY, bW, bH); ctx.lineWidth = 2; ctx.strokeRect(bX, bY, bW, bH);
+    ctx.fillStyle = '#000'; ctx.font = '28px Arial, sans-serif'; ctx.fillText('WITH CALL:', bX + 15, bY + 53);
+    ctx.font = 'bold 38px Arial, sans-serif'; ctx.fillText(withCall === 'STATION' ? '' : withCall, bX + 185, bY + 55);
+
+    const tY = 435, tW = W - pad * 2, rH = 72;
+    ctx.font = '32px Arial, sans-serif'; ctx.fillText('Confirming the following:', pad, tY - 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(pad, tY, tW, rH * 2); ctx.strokeRect(pad, tY, tW, rH * 2);
+    ctx.beginPath(); ctx.moveTo(pad, tY + rH - 3); ctx.lineTo(pad + tW, tY + rH - 3); ctx.moveTo(pad, tY + rH + 3); ctx.lineTo(pad + tW, tY + rH + 3); ctx.stroke();
+
+    const headers = ['Date', 'UTC', 'MHz', 'Mode', 'MY RST', 'UR RST', 'QSL'];
+    const vals = ['qsoDate', 'qsoUtc', 'qsoMhz', 'qsoMode', 'qsoMyRst', 'qsoUrRst', 'qsoStatus'].map(id => document.getElementById(id).value);
+    const widths = [0.16, 0.16, 0.16, 0.16, 0.12, 0.12, 0.12];
+    let cX = pad; ctx.textAlign = 'center'; ctx.fillStyle = '#000';
+    for (let i = 0; i < 7; i++) {
+      const cw = tW * widths[i];
+      if (i > 0) { ctx.beginPath(); ctx.moveTo(cX, tY); ctx.lineTo(cX, tY + rH * 2); ctx.stroke(); }
+      ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText(headers[i], cX + cw / 2, tY + 47);
+      ctx.font = '32px Arial, sans-serif'; ctx.fillText(vals[i], cX + cw / 2, tY + rH + 48);
+      cX += cw;
+    }
+
+    ctx.textAlign = 'left'; const fY = 680, lG = 72;
+    ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText('QTH:', pad, fY); ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.getElementById('stationQth').value.toUpperCase(), pad + 95, fY);
+    ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText('Rig:', pad, fY + lG); ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.getElementById('stationRig').value, pad + 75, fY + lG);
+    ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText('Power:', pad + 480, fY + lG); ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.getElementById('stationPower').value, pad + 605, fY + lG);
+    ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText('Comments:', pad + 820, fY + lG); ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.querySelector('.input-comments').value, pad + 1015, fY + lG);
+    ctx.font = 'bold 32px Arial, sans-serif'; ctx.fillText('Antenna:', pad, fY + lG * 2); ctx.font = '32px Arial, sans-serif'; ctx.fillText(document.getElementById('stationAntenna').value, pad + 155, fY + lG * 2);
+
+    ctx.textAlign = 'right'; ctx.font = '22px Georgia, serif'; ctx.fillText('Generated By Saimon SY2CYZ with the help of AI.', W - pad, H - 35);
+
+    const link = document.createElement('a');
+    link.download = `QSL_${myCall}_to_${withCall}.png`;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  });
+
+  document.getElementById('btnSendEmail').addEventListener('click', function() {
+    const { subject, body } = getEmailContent();
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+
+</script>
+</body>
+</html>
